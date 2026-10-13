@@ -1,0 +1,261 @@
+<?php
+/**
+ * Plugin Name:       Sincra – AI Chatbot for Your Website
+ * Plugin URI:        https://sincra.cloud/en/docs/install/wordpress
+ * Description:       Adds the Sincra AI chatbot to every page of your site. It answers visitors from your own content and emails you each lead.
+ * Version:           1.0.0
+ * Requires at least: 6.3
+ * Requires PHP:      7.4
+ * Author:            Sincra
+ * Author URI:        https://sincra.cloud
+ * License:           GPLv2 or later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:       sincra
+ *
+ * @package Sincra
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'SINCRA_VERSION', '1.0.0' );
+define( 'SINCRA_OPTION_ACCOUNT_ID', 'sincra_account_id' );
+define( 'SINCRA_APP_URL', 'https://sincra.cloud' );
+
+/*
+ * Public site key of the Cloudflare Turnstile check that protects the chat.
+ * It is the same key the Sincra dashboard puts in the install code.
+ */
+define( 'SINCRA_TURNSTILE_SITE_KEY', '0x4AAAAAAD9fxj1afuaZGKjJ' );
+
+/**
+ * Returns the saved Sincra account ID, or an empty string.
+ *
+ * @return string
+ */
+function sincra_get_account_id() {
+	$account_id = get_option( SINCRA_OPTION_ACCOUNT_ID, '' );
+
+	return is_string( $account_id ) ? $account_id : '';
+}
+
+/**
+ * Returns the host name of this site, as Sincra expects it in "Allowed domains".
+ *
+ * @return string
+ */
+function sincra_get_site_host() {
+	$host = wp_parse_url( home_url(), PHP_URL_HOST );
+
+	return is_string( $host ) ? $host : '';
+}
+
+/**
+ * Keeps only the account ID from what the user typed or pasted.
+ *
+ * Accepts the account ID alone or the whole install code from the Sincra
+ * dashboard. Anything else is rejected and the previous value is kept.
+ *
+ * @param mixed $value Submitted value.
+ * @return string
+ */
+function sincra_sanitize_account_id( $value ) {
+	$value = is_string( $value ) ? trim( $value ) : '';
+
+	if ( '' === $value ) {
+		return '';
+	}
+
+	if ( preg_match( '/data-tenant-id\s*=\s*["\']([A-Za-z0-9_-]{6,128})["\']/', $value, $matches ) ) {
+		return $matches[1];
+	}
+
+	if ( preg_match( '/^[A-Za-z0-9_-]{6,128}$/', $value ) ) {
+		return $value;
+	}
+
+	add_settings_error(
+		SINCRA_OPTION_ACCOUNT_ID,
+		'sincra_invalid_account_id',
+		__( 'That does not look like a Sincra account ID or install code. Nothing was changed.', 'sincra' )
+	);
+
+	return sincra_get_account_id();
+}
+
+/**
+ * Registers the single setting of the plugin.
+ */
+function sincra_register_settings() {
+	register_setting(
+		'sincra',
+		SINCRA_OPTION_ACCOUNT_ID,
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'sincra_sanitize_account_id',
+			'default'           => '',
+			'show_in_rest'      => false,
+		)
+	);
+}
+add_action( 'admin_init', 'sincra_register_settings' );
+
+/**
+ * Adds the settings page under Settings.
+ */
+function sincra_add_settings_page() {
+	add_options_page(
+		__( 'Sincra', 'sincra' ),
+		__( 'Sincra', 'sincra' ),
+		'manage_options',
+		'sincra',
+		'sincra_render_settings_page'
+	);
+}
+add_action( 'admin_menu', 'sincra_add_settings_page' );
+
+/**
+ * Adds a Settings link on the Plugins screen.
+ *
+ * @param string[] $links Existing links.
+ * @return string[]
+ */
+function sincra_plugin_action_links( $links ) {
+	$settings_link = sprintf(
+		'<a href="%s">%s</a>',
+		esc_url( admin_url( 'options-general.php?page=sincra' ) ),
+		esc_html__( 'Settings', 'sincra' )
+	);
+
+	array_unshift( $links, $settings_link );
+
+	return $links;
+}
+add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'sincra_plugin_action_links' );
+
+/**
+ * Renders the settings page.
+ */
+function sincra_render_settings_page() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	$account_id   = sincra_get_account_id();
+	$site_host    = sincra_get_site_host();
+	$register_url = add_query_arg( 'website', rawurlencode( $site_host ), SINCRA_APP_URL . '/en/register' );
+	$widget_url   = SINCRA_APP_URL . '/en/dashboard/widget';
+	?>
+	<div class="wrap">
+		<h1><?php echo esc_html__( 'Sincra', 'sincra' ); ?></h1>
+
+		<p>
+			<?php echo esc_html__( 'Sincra is an AI chatbot that answers your visitors from your own content. This plugin adds it to every page of this site.', 'sincra' ); ?>
+		</p>
+
+		<?php if ( '' === $account_id ) : ?>
+			<div class="notice notice-info inline">
+				<p>
+					<strong><?php echo esc_html__( 'Not connected yet.', 'sincra' ); ?></strong>
+					<?php echo esc_html__( 'The chatbot is not shown on this site until you save your account ID below.', 'sincra' ); ?>
+				</p>
+				<p>
+					<a class="button button-secondary" href="<?php echo esc_url( $register_url ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php echo esc_html__( 'Create your free Sincra account', 'sincra' ); ?>
+					</a>
+				</p>
+			</div>
+		<?php else : ?>
+			<div class="notice notice-success inline">
+				<p>
+					<strong><?php echo esc_html__( 'Connected.', 'sincra' ); ?></strong>
+					<?php echo esc_html__( 'The Sincra code is added to every page of this site.', 'sincra' ); ?>
+				</p>
+			</div>
+			<div class="notice notice-warning inline">
+				<p>
+					<?php
+					printf(
+						/* translators: %s: host name of this site, for example example.com */
+						esc_html__( 'One more step in Sincra: the chatbot only answers on the domains listed under Allowed domains. This site is %s. Add it there if it is not on the list yet.', 'sincra' ),
+						'<code>' . esc_html( $site_host ) . '</code>'
+					);
+					?>
+				</p>
+				<p>
+					<a class="button button-secondary" href="<?php echo esc_url( $widget_url ); ?>" target="_blank" rel="noopener noreferrer">
+						<?php echo esc_html__( 'Open Widget in Sincra', 'sincra' ); ?>
+					</a>
+				</p>
+			</div>
+		<?php endif; ?>
+
+		<form action="options.php" method="post">
+			<?php settings_fields( 'sincra' ); ?>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row">
+						<label for="sincra_account_id"><?php echo esc_html__( 'Account ID', 'sincra' ); ?></label>
+					</th>
+					<td>
+						<input
+							type="text"
+							class="regular-text code"
+							id="sincra_account_id"
+							name="<?php echo esc_attr( SINCRA_OPTION_ACCOUNT_ID ); ?>"
+							value="<?php echo esc_attr( $account_id ); ?>"
+							autocomplete="off"
+							spellcheck="false"
+						/>
+						<p class="description">
+							<?php echo esc_html__( 'In Sincra, open Widget and copy your install code. Paste the whole code here: the plugin keeps only your account ID. Leave the field empty to remove the chatbot from this site.', 'sincra' ); ?>
+						</p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button(); ?>
+		</form>
+	</div>
+	<?php
+}
+
+/**
+ * Loads the Sincra widget script on the public pages of the site.
+ */
+function sincra_enqueue_widget() {
+	if ( '' === sincra_get_account_id() ) {
+		return;
+	}
+
+	wp_enqueue_script(
+		'sincra-widget',
+		SINCRA_APP_URL . '/embed.js',
+		array(),
+		SINCRA_VERSION,
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
+}
+add_action( 'wp_enqueue_scripts', 'sincra_enqueue_widget' );
+
+/**
+ * Prints the widget element with the account ID in the footer.
+ */
+function sincra_print_widget_element() {
+	$account_id = sincra_get_account_id();
+
+	if ( '' === $account_id ) {
+		return;
+	}
+
+	printf(
+		'<sincra-widget data-tenant-id="%1$s" data-turnstile-sitekey="%2$s" data-api-host="%3$s" data-mode="web"></sincra-widget>' . "\n",
+		esc_attr( $account_id ),
+		esc_attr( SINCRA_TURNSTILE_SITE_KEY ),
+		esc_url( SINCRA_APP_URL )
+	);
+}
+add_action( 'wp_footer', 'sincra_print_widget_element', 5 );
