@@ -3,7 +3,7 @@
  * Plugin Name:       Sincra – AI Chatbot for Your Website
  * Plugin URI:        https://sincra.cloud/en/docs/install/wordpress
  * Description:       Adds the Sincra AI chatbot to every page of your site. It answers visitors from your own content and emails you each lead.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Sincra
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SINCRA_VERSION', '1.0.0' );
+define( 'SINCRA_VERSION', '1.0.1' );
 define( 'SINCRA_OPTION_ACCOUNT_ID', 'sincra_account_id' );
 define( 'SINCRA_APP_URL', 'https://sincra.cloud' );
 
@@ -240,6 +240,42 @@ function sincra_enqueue_widget() {
 	);
 }
 add_action( 'wp_enqueue_scripts', 'sincra_enqueue_widget' );
+
+/**
+ * Keeps optimization plugins from copying, combining or delaying the widget script, so every
+ * site always loads the current version from Sincra.
+ *
+ * LiteSpeed Cache skips scripts marked data-no-optimize. WP Rocket skips data-no-minify when it
+ * minifies and nowprocket when it delays JavaScript.
+ *
+ * @param string $tag    The script tag.
+ * @param string $handle The script handle.
+ * @return string
+ */
+function sincra_script_loader_tag( $tag, $handle ) {
+	if ( 'sincra-widget' !== $handle || false !== strpos( $tag, 'data-no-optimize' ) ) {
+		return $tag;
+	}
+
+	return preg_replace( '/<script\b/', '<script data-no-optimize="1" data-no-minify="1" nowprocket', $tag, 1 );
+}
+add_filter( 'script_loader_tag', 'sincra_script_loader_tag', 10, 2 );
+
+/**
+ * Adds the widget script to the external files that WP Rocket and SiteGround Optimizer must
+ * not minify or combine.
+ *
+ * @param mixed $paths Excluded external paths.
+ * @return array
+ */
+function sincra_exclude_external_js( $paths ) {
+	$paths   = is_array( $paths ) ? $paths : array();
+	$paths[] = 'sincra.cloud/embed.js';
+
+	return $paths;
+}
+add_filter( 'rocket_minify_excluded_external_js', 'sincra_exclude_external_js' );
+add_filter( 'sgo_javascript_combine_excluded_external_paths', 'sincra_exclude_external_js' );
 
 /**
  * Prints the widget element with the account ID in the footer.

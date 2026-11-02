@@ -4,7 +4,7 @@ Tags: chatbot, ai chatbot, live chat, lead generation, customer support
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -76,6 +76,12 @@ Empty the Account ID field and save, or deactivate the plugin.
 
 Not from your server. Once you save your account ID, the browsers of your visitors load the chatbot from sincra.cloud. See "External services".
 
+== Screenshots ==
+
+1. Settings > Sincra with the account connected. Paste your Sincra code once and save.
+2. The Sincra chatbot answering a visitor on an online store, in the visitor's language, from the store's own pages.
+3. Each answer lists the pages it came from.
+
 == External services ==
 
 This plugin connects your site to Sincra, a service run by Sincra (https://sincra.cloud). Without it, the plugin does nothing.
@@ -98,6 +104,9 @@ This plugin connects your site to Sincra, a service run by Sincra (https://sincr
 * [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/)
 
 == Changelog ==
+
+= 1.0.1 =
+* Optimization plugins (LiteSpeed Cache, WP Rocket, SiteGround Optimizer) no longer keep an old copy of the chatbot script, so your site always loads the latest version.
 
 = 1.0.0 =
 * First version: settings page with the account ID and the chatbot on every public page.
