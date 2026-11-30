@@ -3,7 +3,7 @@
  * Plugin Name:       Sincra – AI Chatbot for Your Website
  * Plugin URI:        https://sincra.cloud/en/docs/install/wordpress
  * Description:       Adds the Sincra AI chatbot to every page of your site. It answers visitors from your own content and emails you each lead.
- * Version:           1.0.1
+ * Version:           1.0.2
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Sincra
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SINCRA_VERSION', '1.0.1' );
+define( 'SINCRA_VERSION', '1.0.2' );
 define( 'SINCRA_OPTION_ACCOUNT_ID', 'sincra_account_id' );
 define( 'SINCRA_APP_URL', 'https://sincra.cloud' );
 
@@ -135,6 +135,32 @@ function sincra_plugin_action_links( $links ) {
 add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'sincra_plugin_action_links' );
 
 /**
+ * Returns the sign-up URL opened from the settings page.
+ *
+ * Since 1.0.2 it opens the Spanish sign-up page when the WordPress dashboard of the person who clicks is in Spanish, and it
+ * carries three fixed UTM values so Sincra can tell that the sign-up came from this plugin. They
+ * are the same for every site and identify no one. Nothing is sent from the WordPress server: the
+ * address is only opened when the administrator clicks the button.
+ *
+ * @param string $site_host Host of this site.
+ * @return string
+ */
+function sincra_get_register_url( $site_host ) {
+	$locale = function_exists( 'get_user_locale' ) ? get_user_locale() : get_locale();
+	$path   = ( 0 === strpos( (string) $locale, 'es' ) ) ? '/es/register' : '/en/register';
+
+	return add_query_arg(
+		array(
+			'website'      => rawurlencode( $site_host ),
+			'utm_source'   => 'wordpress',
+			'utm_medium'   => 'plugin',
+			'utm_campaign' => 'settings',
+		),
+		SINCRA_APP_URL . $path
+	);
+}
+
+/**
  * Renders the settings page.
  */
 function sincra_render_settings_page() {
@@ -144,7 +170,7 @@ function sincra_render_settings_page() {
 
 	$account_id   = sincra_get_account_id();
 	$site_host    = sincra_get_site_host();
-	$register_url = add_query_arg( 'website', rawurlencode( $site_host ), SINCRA_APP_URL . '/en/register' );
+	$register_url = sincra_get_register_url( $site_host );
 	$widget_url   = SINCRA_APP_URL . '/en/dashboard/widget';
 	?>
 	<div class="wrap">

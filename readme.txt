@@ -4,7 +4,7 @@ Tags: chatbot, ai chatbot, live chat, lead generation, customer support
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,7 +31,7 @@ What this plugin does:
 
 What this plugin does not do:
 
-* It does not read your WooCommerce orders, stock or cart. Sincra answers from the pages and files you add to it.
+* It does not read your WooCommerce orders or cart. Sincra answers from the pages and files you add to it and, if you choose, from the products your store publishes: in Sincra, Knowledge > Add knowledge > Store reads each product's name, price, stock and link.
 * It does not create your Sincra account. You create it at sincra.cloud.
 
 = You need a Sincra account =
@@ -39,6 +39,8 @@ What this plugin does not do:
 Sincra is a paid service with a free plan. The free plan gives 50 responses a month on 1 website, with Sincra branding on the chat and no card needed. Paid plans start at $29 a month. See [Sincra pricing](https://sincra.cloud/en/pricing).
 
 All the code of this plugin is free and works the same on every Sincra plan.
+
+Sincra is made by Ernesto Alonso Céspedes Cáceres in Murcia, Spain. [About Sincra](https://sincra.cloud/en/about) · [Sincra facts](https://sincra.cloud/en/facts).
 
 == Installation ==
 
@@ -104,6 +106,10 @@ This plugin connects your site to Sincra, a service run by Sincra (https://sincr
 * [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/)
 
 == Changelog ==
+
+= 1.0.2 =
+* The "Create your free Sincra account" button opens the sign-up page in Spanish when your WordPress dashboard is in Spanish.
+* The sign-up link now tells Sincra that it was opened from this plugin (three fixed values, the same for every site; nothing about you or your visitors).
 
 = 1.0.1 =
 * Optimization plugins (LiteSpeed Cache, WP Rocket, SiteGround Optimizer) no longer keep an old copy of the chatbot script, so your site always loads the latest version.
