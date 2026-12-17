@@ -4,7 +4,7 @@ Tags: chatbot, ai chatbot, woocommerce, lead generation, customer support
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,7 +66,7 @@ In Sincra, open Widget and copy your install code. Paste the whole code in Setti
 
 = I saved my account ID and the chatbot does not answer. =
 
-Check that the domain of your site is listed under Widget > Allowed domains in Sincra, and that "Show the widget on your website" is on. If your site uses a cache plugin, clear its cache.
+Settings > Sincra checks this for you and tells you what to look at. Check that the domain of your site is listed under Widget > Allowed domains in Sincra, and that "Show the widget on your website" is on. If your site uses a cache plugin, clear its cache.
 
 = I already pasted the Sincra code on my site. =
 
@@ -86,7 +86,7 @@ Empty the Account ID field and save, or deactivate the plugin.
 
 = Does this plugin make external requests? =
 
-Not from your server. Once you save your account ID, the browsers of your visitors load the chatbot from sincra.cloud. See "External services".
+Not from your server. Once you save your account ID, the browsers of your visitors load the chatbot from sincra.cloud, and Settings > Sincra asks sincra.cloud, from your own browser, whether the chatbot is active on this site. See "External services".
 
 == Screenshots ==
 
@@ -102,6 +102,7 @@ This plugin connects your site to Sincra, a service run by Sincra (https://sincr
 
 * What it is used for: to show the chatbot and to generate its answers.
 * When data is sent: on every public page of your site, once you have saved your account ID, the browser of the visitor loads https://sincra.cloud/embed.js and the settings of your chatbot. When the visitor sends a message, the message is sent to Sincra to generate the answer.
+* When you open Settings > Sincra: once you have saved your account ID, the page asks sincra.cloud, from your own browser, whether the chatbot is active on this site. It sends your account ID and the address of your site, with the IP address and browser details that any web request carries. Nothing is sent from your WordPress server.
 * What is sent: your Sincra account ID, the address of your site, the IP address and browser details of the visitor that any web request carries, the messages the visitor writes, a conversation identifier and the contact details the visitor chooses to give.
 * Browser storage: the chatbot stores no identifier in the browser of the visitor until the visitor sends a message. After that it keeps one conversation identifier in the local storage of the browser.
 * [Terms of Service](https://sincra.cloud/en/legal/terms)
@@ -116,6 +117,11 @@ This plugin connects your site to Sincra, a service run by Sincra (https://sincr
 * [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/)
 
 == Changelog ==
+
+= 1.0.4 =
+* Settings > Sincra checks, from your browser, whether Sincra answers on your site, and tells you what to check if it doesn't.
+* Once Sincra answers on your site, the settings page asks for a review on WordPress.org until you dismiss it.
+* When WooCommerce is active, the sign-up link adds one more fixed value, woocommerce, so Sincra can count sign-ups from stores. It is the same for every store and says nothing about you or your visitors.
 
 = 1.0.3 =
 * On WooCommerce product pages, the plugin adds the spot where Sincra can show its question box. You turn the box on in Sincra, under Widget.

@@ -10,3 +10,4 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 delete_option( 'sincra_account_id' );
+delete_option( 'sincra_review_dismissed' );

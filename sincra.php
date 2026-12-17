@@ -3,7 +3,7 @@
  * Plugin Name:       Sincra – AI Chatbot for Your Website
  * Plugin URI:        https://sincra.cloud/en/docs/install/wordpress
  * Description:       Adds the Sincra AI chatbot to every page of your site. It answers visitors from your own content and emails you each lead.
- * Version:           1.0.3
+ * Version:           1.0.4
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Sincra
@@ -19,8 +19,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SINCRA_VERSION', '1.0.3' );
+define( 'SINCRA_VERSION', '1.0.4' );
 define( 'SINCRA_OPTION_ACCOUNT_ID', 'sincra_account_id' );
+define( 'SINCRA_OPTION_REVIEW_DISMISSED', 'sincra_review_dismissed' );
 define( 'SINCRA_APP_URL', 'https://sincra.cloud' );
 
 /*
@@ -138,9 +139,9 @@ add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'sincra_plugin
  * Returns the sign-up URL opened from the settings page.
  *
  * Since 1.0.2 it opens the Spanish sign-up page when the WordPress dashboard of the person who clicks is in Spanish, and it
- * carries three fixed UTM values so Sincra can tell that the sign-up came from this plugin. They
- * are the same for every site and identify no one. Nothing is sent from the WordPress server: the
- * address is only opened when the administrator clicks the button.
+ * carries three fixed UTM values so Sincra can tell that the sign-up came from this plugin. Since 1.0.4 it adds a fourth,
+ * utm_content=woocommerce, when WooCommerce is active. They are the same for every site and identify no one. Nothing is
+ * sent from the WordPress server: the address is only opened when the administrator clicks the button.
  *
  * @param string $site_host Host of this site.
  * @return string
@@ -149,15 +150,17 @@ function sincra_get_register_url( $site_host ) {
 	$locale = function_exists( 'get_user_locale' ) ? get_user_locale() : get_locale();
 	$path   = ( 0 === strpos( (string) $locale, 'es' ) ) ? '/es/register' : '/en/register';
 
-	return add_query_arg(
-		array(
-			'website'      => rawurlencode( $site_host ),
-			'utm_source'   => 'wordpress',
-			'utm_medium'   => 'plugin',
-			'utm_campaign' => 'settings',
-		),
-		SINCRA_APP_URL . $path
+	$args = array(
+		'website'      => rawurlencode( $site_host ),
+		'utm_source'   => 'wordpress',
+		'utm_medium'   => 'plugin',
+		'utm_campaign' => 'settings',
 	);
+	if ( class_exists( 'WooCommerce' ) ) {
+		$args['utm_content'] = 'woocommerce';
+	}
+
+	return add_query_arg( $args, SINCRA_APP_URL . $path );
 }
 
 /**
@@ -172,6 +175,7 @@ function sincra_render_settings_page() {
 	$site_host    = sincra_get_site_host();
 	$register_url = sincra_get_register_url( $site_host );
 	$widget_url   = SINCRA_APP_URL . '/en/dashboard/widget';
+	$show_review  = '' !== $account_id && ! get_option( SINCRA_OPTION_REVIEW_DISMISSED, false );
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html__( 'Sincra', 'sincra' ); ?></h1>
@@ -198,11 +202,12 @@ function sincra_render_settings_page() {
 					<strong><?php echo esc_html__( 'Connected.', 'sincra' ); ?></strong>
 					<?php echo esc_html__( 'The Sincra code is added to every page of this site.', 'sincra' ); ?>
 				</p>
+				<p id="sincra-connection-status" aria-live="polite" hidden></p>
 				<p>
 					<?php echo esc_html__( 'On WooCommerce product pages it also adds a spot for the Sincra question box. Turn the box on in Sincra, under Widget > Question box on product pages.', 'sincra' ); ?>
 				</p>
 			</div>
-			<div class="notice notice-warning inline">
+			<div class="notice notice-warning inline" id="sincra-domains-warning">
 				<p>
 					<?php
 					printf(
@@ -218,6 +223,19 @@ function sincra_render_settings_page() {
 					</a>
 				</p>
 			</div>
+			<?php if ( $show_review ) : ?>
+				<div class="notice notice-info inline" id="sincra-review" hidden>
+					<p><?php echo esc_html__( 'Is Sincra helping on your site? A short review on WordPress.org helps other site owners decide.', 'sincra' ); ?></p>
+					<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+						<input type="hidden" name="action" value="sincra_dismiss_review" />
+						<?php wp_nonce_field( 'sincra_dismiss_review' ); ?>
+						<p>
+							<a class="button button-primary" href="https://wordpress.org/support/plugin/sincra/reviews/#new-post" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'Write a review', 'sincra' ); ?></a>
+							<button type="submit" class="button button-secondary"><?php echo esc_html__( "Don't show again", 'sincra' ); ?></button>
+						</p>
+					</form>
+				</div>
+			<?php endif; ?>
 		<?php endif; ?>
 
 		<form action="options.php" method="post">
@@ -248,6 +266,64 @@ function sincra_render_settings_page() {
 	</div>
 	<?php
 }
+
+/**
+ * Since 1.0.4: on Settings > Sincra, once the account ID is saved, checks from the administrator's browser whether Sincra
+ * answers on this site. The browser asks sincra.cloud for the public settings of the chatbot with check=1, which tells
+ * Sincra not to count the request as a visit. Nothing is sent from the WordPress server.
+ *
+ * @param string $hook_suffix The current admin page.
+ */
+function sincra_admin_enqueue( $hook_suffix ) {
+	if ( 'settings_page_sincra' !== $hook_suffix ) {
+		return;
+	}
+	$account_id = sincra_get_account_id();
+	if ( '' === $account_id ) {
+		return;
+	}
+
+	wp_enqueue_script(
+		'sincra-admin',
+		plugins_url( 'admin.js', __FILE__ ),
+		array(),
+		SINCRA_VERSION,
+		array( 'in_footer' => true )
+	);
+	wp_localize_script(
+		'sincra-admin',
+		'sincraAdmin',
+		array(
+			'appUrl'    => SINCRA_APP_URL,
+			'accountId' => $account_id,
+			'i18n'      => array(
+				'checking' => __( 'Checking whether Sincra answers on this site…', 'sincra' ),
+				'active'   => __( 'Sincra answers on this site.', 'sincra' ),
+				'notYet'   => sprintf(
+					/* translators: %s: host name of this site, for example example.com */
+					__( 'Sincra doesn\'t answer on this site yet. In Sincra, check that %s is under Widget > Allowed domains, that "Show the widget on your website" is on, and that your account is active: a new account becomes active when you verify your email.', 'sincra' ),
+					sincra_get_site_host()
+				),
+				'error'    => __( 'We couldn\'t check whether Sincra answers on this site. Reload this page to try again.', 'sincra' ),
+			),
+		)
+	);
+}
+add_action( 'admin_enqueue_scripts', 'sincra_admin_enqueue' );
+
+/**
+ * Since 1.0.4: "Don't show again" on the review notice of Settings > Sincra.
+ */
+function sincra_dismiss_review() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( '', '', array( 'response' => 403 ) );
+	}
+	check_admin_referer( 'sincra_dismiss_review' );
+	update_option( SINCRA_OPTION_REVIEW_DISMISSED, 1, false );
+	wp_safe_redirect( admin_url( 'options-general.php?page=sincra' ) );
+	exit;
+}
+add_action( 'admin_post_sincra_dismiss_review', 'sincra_dismiss_review' );
 
 /**
  * Loads the Sincra widget script on the public pages of the site.
