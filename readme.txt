@@ -1,10 +1,10 @@
 === Sincra – AI Chatbot for Your Website ===
 Contributors: sincra
-Tags: chatbot, ai chatbot, live chat, lead generation, customer support
+Tags: chatbot, ai chatbot, woocommerce, lead generation, customer support
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,8 @@ What this plugin does:
 * Adds one settings page with one field, your Sincra account ID.
 * Loads the Sincra chatbot on the public pages of your site once that field is saved.
 * Loads nothing and contacts no server until you save your account ID.
+* On WooCommerce product pages, adds an empty spot below the product summary where Sincra can show its question box. It stays empty and takes no space unless you turn the question box on in Sincra, under Widget > Question box on product pages.
+* Adds the [sincra_ask] shortcode, to place that question box somewhere else.
 
 What this plugin does not do:
 
@@ -70,6 +72,14 @@ Check that the domain of your site is listed under Widget > Allowed domains in S
 
 Remove that code before you save your account ID here, so the chatbot is not loaded twice. If you used a code snippets plugin for it, turn that snippet off.
 
+= The question box does not show on my product pages. =
+
+Turn it on in Sincra, under Widget > Question box on product pages. If your theme or page builder does not run the WooCommerce product hooks, add the [sincra_ask] shortcode where you want the box, for example with a Shortcode block in the product template.
+
+= How do I stop the plugin from adding the question box spot? =
+
+Add `add_filter( 'sincra_auto_question_box', '__return_false' );` to your theme or to a code snippet. The [sincra_ask] shortcode still works.
+
 = How do I remove the chatbot? =
 
 Empty the Account ID field and save, or deactivate the plugin.
@@ -106,6 +116,10 @@ This plugin connects your site to Sincra, a service run by Sincra (https://sincr
 * [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/)
 
 == Changelog ==
+
+= 1.0.3 =
+* On WooCommerce product pages, the plugin adds the spot where Sincra can show its question box. You turn the box on in Sincra, under Widget.
+* New [sincra_ask] shortcode to place the question box anywhere.
 
 = 1.0.2 =
 * The "Create your free Sincra account" button opens the sign-up page in Spanish when your WordPress dashboard is in Spanish.

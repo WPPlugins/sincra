@@ -3,7 +3,7 @@
  * Plugin Name:       Sincra – AI Chatbot for Your Website
  * Plugin URI:        https://sincra.cloud/en/docs/install/wordpress
  * Description:       Adds the Sincra AI chatbot to every page of your site. It answers visitors from your own content and emails you each lead.
- * Version:           1.0.2
+ * Version:           1.0.3
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            Sincra
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SINCRA_VERSION', '1.0.2' );
+define( 'SINCRA_VERSION', '1.0.3' );
 define( 'SINCRA_OPTION_ACCOUNT_ID', 'sincra_account_id' );
 define( 'SINCRA_APP_URL', 'https://sincra.cloud' );
 
@@ -198,6 +198,9 @@ function sincra_render_settings_page() {
 					<strong><?php echo esc_html__( 'Connected.', 'sincra' ); ?></strong>
 					<?php echo esc_html__( 'The Sincra code is added to every page of this site.', 'sincra' ); ?>
 				</p>
+				<p>
+					<?php echo esc_html__( 'On WooCommerce product pages it also adds a spot for the Sincra question box. Turn the box on in Sincra, under Widget > Question box on product pages.', 'sincra' ); ?>
+				</p>
 			</div>
 			<div class="notice notice-warning inline">
 				<p>
@@ -321,3 +324,39 @@ function sincra_print_widget_element() {
 	);
 }
 add_action( 'wp_footer', 'sincra_print_widget_element', 5 );
+
+/**
+ * Since 1.0.3. Prints the empty spot where Sincra shows its question box, on WooCommerce product
+ * pages: below the product summary and above the tabs (woocommerce_after_single_product_summary,
+ * before the tabs at priority 10). It stays empty and takes no space until the question box is
+ * turned on in Sincra. Nothing is sent from the WordPress server.
+ *
+ * To stop the plugin from adding it: add_filter( 'sincra_auto_question_box', '__return_false' );
+ */
+function sincra_print_question_box() {
+	if ( '' === sincra_get_account_id() ) {
+		return;
+	}
+
+	if ( ! apply_filters( 'sincra_auto_question_box', true ) ) {
+		return;
+	}
+
+	echo '<div data-sincra-ask></div>' . "\n";
+}
+add_action( 'woocommerce_after_single_product_summary', 'sincra_print_question_box', 5 );
+
+/**
+ * Since 1.0.3. The [sincra_ask] shortcode places the question box anywhere, for themes or page
+ * builders that do not run the WooCommerce product hooks.
+ *
+ * @return string
+ */
+function sincra_question_box_shortcode() {
+	if ( '' === sincra_get_account_id() ) {
+		return '';
+	}
+
+	return '<div data-sincra-ask></div>';
+}
+add_shortcode( 'sincra_ask', 'sincra_question_box_shortcode' );
